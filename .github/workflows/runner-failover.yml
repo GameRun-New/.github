@@ -1,0 +1,25 @@
+name: Runner failover
+
+# CI runs on the office PC by default. When all of its runners are offline, new runs go to GitHub-hosted machines, and
+# they come back to the office as soon as one runner is online again. See scripts/runner-failover.sh.
+on:
+  schedule:
+    - cron: '*/5 * * * *' # GitHub often starts these 5-15 minutes late
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runner-failover
+  cancel-in-progress: true
+
+jobs:
+  switch:
+    runs-on: ubuntu-latest # never the office: this job must run while the office is offline
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - run: scripts/runner-failover.sh
+        env:
+          GH_TOKEN: ${{ secrets.RUNNER_FAILOVER_TOKEN }}
